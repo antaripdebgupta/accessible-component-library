@@ -100,6 +100,17 @@ accessibility contract, keyboard shortcuts, and known limitations, and
 `docs/patterns/` for the shared focus-management and testing philosophy
 that applies across the whole library.
 
+### Composition testing
+
+Dismissal order and fallback focus when components are nested or combined are
+explicit, tested contracts in `packages/react/src/__composition__/` (run as
+part of `pnpm test`). For example, with a `Combobox` inside a `Dialog`,
+pressing `Escape` closes the combobox popup first, then the `Dialog` on the
+next press, and returns focus to the dialog opener (or a defined fallback via
+`returnFocusTo` / nearest focusable landmark if the opener was removed). See
+`docs/patterns/focus-management.md` for the full dismissal-order table and
+fallback-focus policy.
+
 ## Contributing
 
 Run `pnpm changeset` when your PR changes public behavior. Accessibility

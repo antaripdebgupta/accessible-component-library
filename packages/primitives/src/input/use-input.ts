@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useControllableState, useStableId } from '@accessly-ui/utils';
 
 export interface UseInputOptions {
@@ -32,6 +32,7 @@ export function useInput({
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const pendingSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   const handleChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
@@ -47,19 +48,33 @@ export function useInput({
     const start = el?.selectionStart ?? null;
     const end = el?.selectionEnd ?? null;
 
-    setShowPassword((prev) => !prev);
+    if (start !== null && end !== null) {
+      pendingSelectionRef.current = { start, end };
+    }
 
-    // Preserve selection & cursor position across type change
-    requestAnimationFrame(() => {
-      if (el && start !== null && end !== null) {
-        try {
-          el.setSelectionRange(start, end);
-        } catch {
-          // Ignore if type doesn't support selection range
-        }
-      }
-    });
+    setShowPassword((prev) => !prev);
   }, []);
+
+  // Restore selection & cursor position after React commits the `type`
+  // attribute change. Apply synchronously in useLayoutEffect AND re-apply on
+  // the next animation frame because headless Chromium can reset selectionStart
+  // to 0 during its post-type-change layout/editor rebuild.
+  useLayoutEffect(() => {
+    const pending = pendingSelectionRef.current;
+    const el = inputRef.current;
+    if (!pending || !el) return;
+    pendingSelectionRef.current = null;
+    const applySelection = () => {
+      try {
+        el.setSelectionRange(pending.start, pending.end);
+      } catch {
+        // Ignore if type doesn't support selection range
+      }
+    };
+    applySelection();
+    const raf = requestAnimationFrame(applySelection);
+    return () => cancelAnimationFrame(raf);
+  }, [showPassword]);
 
   const effectiveType = type === 'password' ? (showPassword ? 'text' : 'password') : type;
 

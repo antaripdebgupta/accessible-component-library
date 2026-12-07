@@ -6,7 +6,9 @@ import {
   useState,
   type CSSProperties,
   type HTMLAttributes,
+  type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { twMerge } from 'tailwind-merge';
 import { useDropdownMenuContext } from './DropdownMenu';
 
@@ -18,8 +20,9 @@ export interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement>
 const EXIT_DURATION_MS = 160;
 
 export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>(
-  ({ align = 'start', sideOffset = 4, className, children, ...props }, ref) => {
-    const { open, triggerRef, contentRef, getContentProps, focusFirst } = useDropdownMenuContext();
+  ({ align = 'start', sideOffset = 4, className, children, onKeyDown, ...props }, ref) => {
+    const { open, triggerRef, contentRef, skipRestoreOnCloseRef, getContentProps, focusFirst } =
+      useDropdownMenuContext();
     const [style, setStyle] = useState<CSSProperties>({ position: 'fixed', visibility: 'hidden' });
     const [mounted, setMounted] = useState(false);
     const [visible, setVisible] = useState(false);
@@ -83,7 +86,7 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
 
     const contentProps = getContentProps();
 
-    return (
+    return createPortal(
       <div
         ref={(node) => {
           contentRef.current = node;
@@ -91,6 +94,39 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
           else if (ref) ref.current = node;
         }}
         {...contentProps}
+        onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.key === 'Tab') {
+            // Because the menu is portaled to document.body, compute the next
+            // focusable element relative to the trigger (scoped to an enclosing
+            // dialog if present) so Tab never escapes to the end of document.body.
+            const trigger = triggerRef.current;
+            if (trigger) {
+              const scope =
+                (trigger.closest('[role="dialog"]') as HTMLElement | null) ?? document.body;
+              const focusables = Array.from(
+                scope.querySelectorAll<HTMLElement>(
+                  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                ),
+              ).filter(
+                (el) => !el.hidden && !el.closest('[inert]') && !contentRef.current?.contains(el),
+              );
+              const idx = focusables.indexOf(trigger);
+              if (idx !== -1 && focusables.length > 0) {
+                const nextIdx = e.shiftKey
+                  ? (idx - 1 + focusables.length) % focusables.length
+                  : (idx + 1) % focusables.length;
+                const nextEl = focusables[nextIdx];
+                if (nextEl) {
+                  e.preventDefault();
+                  skipRestoreOnCloseRef.current = true;
+                  nextEl.focus();
+                }
+              }
+            }
+          }
+          contentProps.onKeyDown(e);
+          onKeyDown?.(e);
+        }}
         data-state={visible ? 'open' : 'closed'}
         style={{ ...style, transformOrigin: align === 'end' ? 'top right' : 'top left' }}
         className={twMerge(
@@ -107,7 +143,8 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
         {...props}
       >
         {children}
-      </div>
+      </div>,
+      document.body,
     );
   },
 );

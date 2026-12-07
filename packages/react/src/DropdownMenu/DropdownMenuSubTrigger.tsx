@@ -25,25 +25,25 @@ let subTriggerCounter = 0;
 
 export const DropdownMenuSubTrigger = forwardRef<HTMLDivElement, DropdownMenuSubTriggerProps>(
   ({ disabled = false, icon, textValue, className, children, ...props }, forwardedRef) => {
-    const parent = useDropdownMenuContext();
+    const { registerItem, updateItemMeta, getItemProps } = useDropdownMenuContext();
     const sub = useDropdownMenuSubContext();
     const innerRef = useRef<HTMLDivElement>(null);
     const value = useRef(`submenu-${++subTriggerCounter}`).current;
     const label = textValue ?? (typeof children === 'string' ? children : value);
 
-    useLayoutEffect(() => parent.registerItem(value, innerRef), [parent, value]);
+    useLayoutEffect(() => registerItem(value, innerRef), [registerItem, value]);
     useLayoutEffect(
       () =>
-        parent.updateItemMeta(value, {
+        updateItemMeta(value, {
           disabled,
           label,
           onSelect: () => sub.setOpen(true),
           closeOnSelect: false,
         }),
-      [parent, sub, value, disabled, label],
+      [updateItemMeta, sub.setOpen, value, disabled, label],
     );
 
-    const itemProps = parent.getItemProps(value, disabled, 'menuitem');
+    const itemProps = getItemProps(value, disabled, 'menuitem');
 
     return (
       <div

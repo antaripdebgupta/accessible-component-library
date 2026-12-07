@@ -47,8 +47,9 @@ test.describe('Input — Password Toggle & Cursor Preservation', () => {
     await expect(textInput).toHaveValue('MySecretPassword');
 
     // Selection position should still be preserved
-    const preservedPos = await textInput.evaluate((el: HTMLInputElement) => el.selectionStart);
-    expect(preservedPos).toBe(8);
+    await expect
+      .poll(() => textInput.evaluate((el: HTMLInputElement) => el.selectionStart))
+      .toBe(8);
   });
 });
 

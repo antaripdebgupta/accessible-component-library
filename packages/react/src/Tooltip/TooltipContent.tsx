@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { twMerge } from 'tailwind-merge';
 import { useTooltipContext } from './Tooltip';
 
@@ -112,7 +113,7 @@ export const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
             ? '-translate-x-full -translate-y-1/2'
             : '-translate-y-1/2';
 
-    return (
+    return createPortal(
       <div
         ref={(node) => {
           contentRef.current = node;
@@ -147,7 +148,8 @@ export const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
             )}
           />
         )}
-      </div>
+      </div>,
+      document.body,
     );
   },
 );

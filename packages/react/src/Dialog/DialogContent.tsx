@@ -9,13 +9,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { twMerge } from 'tailwind-merge';
+import { captureFocusAncestors, restoreFocus } from '@accessly-ui/utils';
 import { useDialogContext } from './Dialog';
 import { DialogOverlay } from './DialogOverlay';
 
 export interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
-  /** Max width — matches this library's small/medium/large content sizes. Default "md". */
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  /** Shows the top-right "X" close button. Default true. */
   showCloseButton?: boolean;
 }
 
@@ -86,11 +85,15 @@ function lockBackgroundInert(excludeEl: Element) {
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
   ({ size = 'md', showCloseButton = true, className, children, ...props }, ref) => {
-    const { open, getContentProps, getCloseButtonProps, getOverlayProps } = useDialogContext();
+    const { open, returnFocusTo, getContentProps, getCloseButtonProps, getOverlayProps } =
+      useDialogContext();
     const [mounted, setMounted] = useState(open);
     const [visible, setVisible] = useState(false);
     const panelRef = useRef<HTMLDivElement>(null);
     const previouslyFocused = useRef<HTMLElement | null>(null);
+    const focusAncestors = useRef<HTMLElement[]>([]);
+    const returnFocusToRef = useRef(returnFocusTo);
+    returnFocusToRef.current = returnFocusTo;
 
     useEffect(() => {
       if (open) {
@@ -108,9 +111,6 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
       return () => cancelAnimationFrame(raf);
     }, [mounted, open]);
 
-    // Scroll lock + background inertness, scoped to the mounted lifetime
-    // (covers the close animation too, so background can't scroll/be
-    // reached mid-fade-out).
     useLayoutEffect(() => {
       if (!mounted) return;
       lockBodyScroll();
@@ -122,19 +122,21 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
       };
     }, [mounted]);
 
-    // Capture what had focus before opening; move focus into the panel;
-    // restore focus once the dialog fully unmounts.
     useLayoutEffect(() => {
       if (!mounted) return;
       previouslyFocused.current = document.activeElement as HTMLElement | null;
+      focusAncestors.current = captureFocusAncestors(previouslyFocused.current);
       panelRef.current?.focus();
       return () => {
-        previouslyFocused.current?.focus?.();
+        restoreFocus(previouslyFocused.current, {
+          returnFocusTo: returnFocusToRef.current,
+          ancestors: focusAncestors.current,
+        });
       };
     }, [mounted]);
 
     const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab' || e.defaultPrevented) return;
       const panel = panelRef.current;
       if (!panel) return;
 

@@ -4,12 +4,17 @@ Layered, not redundant — each layer catches what the others can't:
 
 1. **Unit (Vitest + RTL + jest-axe)** — fast, catches regressions in hook
    logic and basic ARIA wiring before anything else runs.
-2. **Storybook play functions** — executable keyboard-interaction docs,
+2. **Composition tests (`packages/react/src/__composition__/`)** — verify
+   keyboard dismissal order, focus trapping, and fallback focus when multiple
+   interactive components are combined (e.g. `Combobox`, `Tooltip`,
+   `DropdownMenu`, and `Toast` with `Dialog`, and `DropdownMenu` + `Combobox`
+   inside `DataTable` rows).
+3. **Storybook play functions** — executable keyboard-interaction docs,
    double as living examples for consumers.
-3. **Storybook a11y addon** — live axe-core feedback during development.
-4. **Playwright e2e** — real browser engines, real keyboard events, real
+4. **Storybook a11y addon** — live axe-core feedback during development.
+5. **Playwright e2e** — real browser engines, real keyboard events, real
    accessibility tree. Catches engine-specific bugs unit tests can't.
-5. **Manual screen reader testing** — NVDA+Firefox, VoiceOver+Safari for
+6. **Manual screen reader testing** — NVDA+Firefox, VoiceOver+Safari for
    the 5 most complex components. Automated tools catch ~30-50% of real
    issues; this catches the rest.
 

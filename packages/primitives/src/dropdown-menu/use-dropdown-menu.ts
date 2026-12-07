@@ -8,7 +8,6 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { useControllableState, useStableId, useEscapeKey } from '@accessly-ui/utils';
 
 export interface UseDropdownMenuOptions {
@@ -104,7 +103,7 @@ export function useDropdownMenu({
 
   const focusItem = useCallback(
     (value: string) => {
-      flushSync(() => setActive(value));
+      setActive(value);
       registry.current.get(value)?.ref.current?.focus();
     },
     [setActive],

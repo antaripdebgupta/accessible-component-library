@@ -1,27 +1,35 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from 'react';
+import { captureFocusAncestors, restoreFocus, type FocusTargetRef } from './restore-focus';
 
 const FOCUSABLE_SELECTOR = [
-  "a[href]", "button:not([disabled])", "textarea:not([disabled])",
-  "input:not([disabled])", "select:not([disabled])",
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
   "[tabindex]:not([tabindex='-1'])",
-].join(",");
+].join(',');
 
 export function useFocusTrap({
   containerRef,
   active,
   initialFocusRef,
   returnFocusRef,
+  returnFocusTo,
 }: {
   containerRef: RefObject<HTMLElement>;
   active: boolean;
   initialFocusRef?: RefObject<HTMLElement>;
   returnFocusRef?: RefObject<HTMLElement>;
+  returnFocusTo?: FocusTargetRef;
 }) {
   const previouslyFocused = useRef<HTMLElement | null>(null);
+  const ancestorsRef = useRef<HTMLElement[]>([]);
 
   useEffect(() => {
     if (!active) return;
     previouslyFocused.current = returnFocusRef?.current ?? (document.activeElement as HTMLElement);
+    ancestorsRef.current = captureFocusAncestors(previouslyFocused.current);
 
     const container = containerRef.current;
     if (!container) return;
@@ -33,7 +41,7 @@ export function useFocusTrap({
     toFocus?.focus();
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Tab") return;
+      if (e.key !== 'Tab') return;
       const els = focusables();
       if (els.length === 0) {
         e.preventDefault();
@@ -51,10 +59,13 @@ export function useFocusTrap({
       }
     }
 
-    container.addEventListener("keydown", onKeyDown);
+    container.addEventListener('keydown', onKeyDown);
     return () => {
-      container.removeEventListener("keydown", onKeyDown);
-      previouslyFocused.current?.focus();
+      container.removeEventListener('keydown', onKeyDown);
+      restoreFocus(previouslyFocused.current, {
+        returnFocusTo,
+        ancestors: ancestorsRef.current,
+      });
     };
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 }

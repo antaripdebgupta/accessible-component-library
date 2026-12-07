@@ -72,7 +72,9 @@ export const DropdownMenuSubContent = forwardRef<HTMLDivElement, DropdownMenuSub
             className,
           )}
           onKeyDown={(e: KeyboardEvent) => {
-            e.stopPropagation();
+            if (e.key !== 'Escape') {
+              e.stopPropagation();
+            }
             contentProps.onKeyDown(e);
             if (e.key === 'ArrowLeft') {
               e.preventDefault();

@@ -1,8 +1,10 @@
 import { createContext, useContext, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { useDialog, type UseDialogReturn } from '@accessly-ui/primitives';
+import type { FocusTargetRef } from '@accessly-ui/utils';
 
 interface DialogContextValue extends UseDialogReturn {
   triggerRef: RefObject<HTMLElement | null>;
+  returnFocusTo?: FocusTargetRef;
 }
 
 const DialogContext = createContext<DialogContextValue | null>(null);
@@ -19,6 +21,7 @@ export interface DialogProps {
   onOpenChange?: (open: boolean) => void;
   closeOnOverlayClick?: boolean;
   closeOnEscape?: boolean;
+  returnFocusTo?: FocusTargetRef;
   id?: string;
   children: ReactNode;
 }
@@ -29,6 +32,7 @@ export function Dialog({
   onOpenChange,
   closeOnOverlayClick,
   closeOnEscape,
+  returnFocusTo,
   id,
   children,
 }: DialogProps) {
@@ -41,7 +45,10 @@ export function Dialog({
     id,
   });
   const triggerRef = useRef<HTMLElement | null>(null);
-  const contextValue = useMemo<DialogContextValue>(() => ({ ...dialog, triggerRef }), [dialog]);
+  const contextValue = useMemo<DialogContextValue>(
+    () => ({ ...dialog, triggerRef, returnFocusTo }),
+    [dialog, returnFocusTo],
+  );
 
   return <DialogContext.Provider value={contextValue}>{children}</DialogContext.Provider>;
 }

@@ -52,7 +52,6 @@ test('ArrowRight on sub trigger opens submenu and focuses first item', async () 
   await screen.findByRole('menu');
 
   await user.keyboard('{ArrowDown}');
-  await user.keyboard('{ArrowDown}');
   await user.keyboard('{ArrowRight}');
 
   expect(screen.getByRole('menuitem', { name: 'Email' })).toHaveFocus();
@@ -64,7 +63,6 @@ test('ArrowDown inside submenu stays in submenu', async () => {
   await user.click(screen.getByRole('button', { name: 'Open' }));
   await screen.findByRole('menu');
 
-  await user.keyboard('{ArrowDown}');
   await user.keyboard('{ArrowDown}');
   await user.keyboard('{ArrowRight}');
   await user.keyboard('{ArrowDown}');

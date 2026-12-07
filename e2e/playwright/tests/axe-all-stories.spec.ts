@@ -20,8 +20,14 @@ const storyIds = storyIndex ? Object.keys(storyIndex.entries ?? storyIndex.stori
 
 for (const id of storyIds) {
   test(`axe: ${id}`, async ({ page }) => {
+    // Disable CSS transitions so axe doesn't sample mid-fade opacity values
+    // (e.g. Accordion collapse in WebKit) as false-positive contrast violations.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/iframe.html?id=${id}`);
     await page.waitForTimeout(250);
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))),
+    );
     const results = await new AxeBuilder({ page })
       .include('#storybook-root')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])

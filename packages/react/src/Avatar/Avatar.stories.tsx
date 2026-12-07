@@ -119,7 +119,9 @@ export const Dropdown: Story = {
     const canvas = within(canvasElement);
     const trigger = canvas.getByRole('button', { name: /Open account menu/ });
     await userEvent.click(trigger);
-    await expect(canvas.getByRole('menu')).toBeInTheDocument();
+    // DropdownMenuContent portals to document.body (outside storybook-root), so query document.body
+    const menu = await within(document.body).findByRole('menu');
+    await expect(menu).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await expect(trigger).toHaveFocus();
   },
